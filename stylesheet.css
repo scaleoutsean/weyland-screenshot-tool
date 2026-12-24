@@ -1,0 +1,16 @@
+.weyland-picker {
+    background-color: #222226;
+    border-radius: 12px;
+    padding: 14px;
+    spacing: 8px;
+}
+
+.weyland-picker-button {
+    border-radius: 6px;
+    padding: 6px 10px;
+}
+
+.weyland-picker-button:hover,
+.weyland-picker-button:focus {
+    background-color: #47474e;
+}

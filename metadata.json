@@ -1,0 +1,7 @@
+{
+  "uuid": "weyland-screenshot@weyland-yutani",
+  "name": "Weyland Screenshot Tool",
+  "description": "Select a region or window, then capture it after a delay.",
+  "shell-version": ["50"],
+  "settings-schema": "org.gnome.shell.extensions.weyland-screenshot"
+}
