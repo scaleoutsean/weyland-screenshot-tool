@@ -1,4 +1,4 @@
-# Weyland Screenshot
+# Weyland Screenshot Tool
 
 A delayed PNG screenshot picker for Ubuntu 26.04.1 LTS with GNOME Shell 50 on Wayland.
 
@@ -34,8 +34,25 @@ Region mode captures what is visible in that rectangle. Window mode follows the
 selected window, not keyboard focus. If the selected window closes or is minimized
 before capture, nothing is saved.
 
+After a successful capture, choose **Use last selection** in the picker to capture
+the same window or region again with the current delay. The option is hidden if
+the window is unavailable or the rectangle no longer fits. Display changes clear
+a remembered region. The selection does not survive an extension restart or reboot.
+
 Press **Esc** to close the picker without capturing. Press the shortcut again
 during the delay to cancel. The built-in **Print Screen** shortcut is unchanged.
+
+## Update
+
+To update an installed copy from source, rebuild and replace the bundle:
+
+```sh
+gnome-extensions pack --extra-source=picker.js --extra-source=settings.js --force
+XDG_CACHE_HOME="${XDG_DATA_HOME:-$HOME/.local/share}" \
+  gnome-extensions install --force weyland-screenshot@weyland-yutani.shell-extension.zip
+```
+
+Log out and back in to load the new code. No reboot is needed.
 
 ## Configure
 

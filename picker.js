@@ -5,7 +5,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 export class Picker {
-    constructor(delayMs, onDone) {
+    constructor(delayMs, onDone, lastTarget = null) {
         this._onDone = onDone;
         this._root = new St.Widget({
             reactive: true,
@@ -33,6 +33,8 @@ export class Picker {
         const title = new St.Label({text: `Capture after ${delayMs / 1000} s`});
         panel.add_child(title);
         const region = this._addButton(panel, 'Select a region…', () => this._showRegionPicker());
+        if (lastTarget)
+            this._addButton(panel, 'Use last selection', () => this._finish(lastTarget));
 
         const workspace = global.workspace_manager.get_active_workspace();
         const windows = global.get_window_actors()

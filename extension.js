@@ -14,11 +14,16 @@ const title = 'Weyland Screenshot';
 
 export default class WeylandScreenshot extends Extension {
     enable() {
+        this._lastTarget = null;
         this._keybindings = this.getSettings();
         this._lockdown = new Gio.Settings({schema_id: 'org.gnome.desktop.lockdown'});
         Main.wm.addKeybinding(shortcut, this._keybindings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
             Shell.ActionMode.NORMAL, () => this._select());
-        this._layoutChanged = Main.layoutManager.connect('monitors-changed', () => this._cancel());
+        this._layoutChanged = Main.layoutManager.connect('monitors-changed', () => {
+            if (this._lastTarget?.region)
+                this._lastTarget = null;
+            this._cancel();
+        });
         this._sessionChanged = Main.sessionMode.connect('updated', () => {
             if (Main.sessionMode.isLocked || Main.sessionMode.isGreeter)
                 this._cancel();
@@ -30,6 +35,7 @@ export default class WeylandScreenshot extends Extension {
         Main.layoutManager.disconnect(this._layoutChanged);
         Main.sessionMode.disconnect(this._sessionChanged);
         this._cancel();
+        this._lastTarget = null;
         this._keybindings = null;
         this._lockdown = null;
     }
@@ -54,14 +60,36 @@ export default class WeylandScreenshot extends Extension {
         try {
             this._checkAllowed();
             const settings = loadSettings();
+            const lastTarget = this._getReusableTarget();
             this._picker = new Picker(settings.delayMs, target => {
                 this._picker = null;
                 if (target)
                     this._schedule(target, settings);
-            });
+            }, lastTarget);
         } catch (error) {
             Main.notifyError(title, error.message);
         }
+    }
+
+    _getReusableTarget() {
+        const target = this._lastTarget;
+        if (!target)
+            return null;
+        if (target.region) {
+            const [x, y, width, height] = target.region;
+            return x >= 0 && y >= 0 && width > 0 && height > 0 &&
+                x + width <= global.stage.width && y + height <= global.stage.height
+                ? target : null;
+        }
+        const {window} = target;
+        const workspace = global.workspace_manager.get_active_workspace();
+        return this._getWindowActor(window) && window.located_on_workspace(workspace)
+            ? target : null;
+    }
+
+    _getWindowActor(window) {
+        const actor = global.get_window_actors().find(candidate => candidate.metaWindow === window);
+        return actor && !window.minimized && window.showing_on_its_workspace() ? actor : null;
     }
 
     _schedule(target, settings) {
@@ -102,8 +130,8 @@ export default class WeylandScreenshot extends Extension {
                     Math.round((y + height) * scale) - top,
                 ];
             } else {
-                const actor = global.get_window_actors().find(candidate => candidate.metaWindow === window);
-                if (!actor || window.minimized || !window.showing_on_its_workspace())
+                const actor = this._getWindowActor(window);
+                if (!actor)
                     throw new Error('The selected window is no longer available.');
                 content = actor.paint_to_content(null);
                 scale = actor.get_resource_scale();
@@ -126,6 +154,7 @@ export default class WeylandScreenshot extends Extension {
                 return;
             this._checkAllowed();
             const file = savePng(job.settings, stream.steal_as_bytes(), time);
+            this._lastTarget = job.target;
             Main.notify(title, `Saved ${file.get_parse_name()}`);
         } catch (error) {
             if (this._job === job)
